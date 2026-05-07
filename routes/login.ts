@@ -13,7 +13,7 @@ import { UserModel } from '../models/user'
 import * as models from '../models/index'
 import { type User } from '../data/types'
 import * as utils from '../lib/utils'
-
+import { logLoginFailure, logLoginSuccess } from '../lib/securityLogger'
 // vuln-code-snippet start loginAdminChallenge loginBenderChallenge loginJimChallenge
 export function login () {
   function afterLogin (user: { data: User, bid: number }, res: Response, next: NextFunction) {
@@ -45,9 +45,11 @@ export function login () {
             }
           })
         } else if (user.data?.id) {
+          logLoginSuccess(user.data.email, req.ip || 'unknown')
           // @ts-expect-error FIXME some properties missing in user - vuln-code-snippet hide-line
           afterLogin(user, res, next)
         } else {
+          logLoginFailure(req.body.email || 'unknown', req.ip || 'unknown')
           res.status(401).send(res.__('Invalid email or password.'))
         }
       }).catch((error: Error) => {
