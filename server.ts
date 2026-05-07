@@ -129,8 +129,8 @@ import { ensureFileIsPassed, handleZipFileUpload, checkUploadSize, checkFileType
 const app = express()
 const server = new http.Server(app)
 
-// errorhandler requires us from overwriting a string property on it's module which is a big no-no with esmodules :/
-const errorhandler = require('errorhandler')
+// Generic error handling replacing the default errorhandler module
+
 
 const startTime = Date.now()
 
@@ -673,7 +673,11 @@ restoreOverwrittenFilesWithOriginals().then(() => {
 
   /* Error Handling */
   app.use(verify.errorHandlingChallenge())
-  app.use(errorhandler())
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    const errorString = utils.getErrorMessage(err) || 'Unknown Error'
+    logger.error('System error: ' + errorString, err)
+    res.status(500).send(res.__('Error inesperado, vuelva a intentarlo'))
+  })
 }).catch((err) => {
   console.error(err)
 })
@@ -716,7 +720,7 @@ logger.info(`Entity models ${colors.bold(Object.keys(sequelize.models).length.to
 let metricsUpdateLoop: any
 const Metrics = metrics.observeMetrics() // vuln-code-snippet neutral-line exposedMetricsChallenge
 app.get('/metrics', metrics.serveMetrics()) // vuln-code-snippet vuln-line exposedMetricsChallenge
-errorhandler.title = `${config.get<string>('application.name')} (Express ${utils.version('express')})`
+
 
 export async function start (readyCallback?: () => void) {
   const datacreatorEnd = startupGauge.startTimer({ task: 'datacreator' })
