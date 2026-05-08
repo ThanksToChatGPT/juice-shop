@@ -36,6 +36,16 @@ const fileUploadErrorsMetric = new Prometheus.Counter({
   labelNames: ['file_type']
 })
 
+export const loginFailuresMetric = new Prometheus.Counter({
+  name: 'login_failures_total',
+  help: 'Total number of failed login attempts.'
+})
+
+export const bruteForceBlocksMetric = new Prometheus.Counter({
+  name: 'brute_force_blocks_total',
+  help: 'Total number of brute force login attempts blocked.'
+})
+
 export function observeRequestMetricsMiddleware () {
   const httpRequestsMetric = new Prometheus.Counter({
     name: 'http_requests_count',

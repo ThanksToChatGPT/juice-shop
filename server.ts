@@ -591,7 +591,17 @@ restoreOverwrittenFilesWithOriginals().then(() => {
   }
 
   /* Custom Restful API */
-  app.post('/rest/user/login', login())
+  const loginRateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: 'Too many login attempts, please try again after 15 minutes.',
+    handler: (req, res, next, options) => {
+      metrics.bruteForceBlocksMetric.inc()
+      res.status(options.statusCode).send(options.message)
+    },
+    keyGenerator ({ headers, ip }: { headers: any, ip: any }) { return headers['X-Forwarded-For'] ?? ip }
+  })
+  app.post('/rest/user/login', loginRateLimiter, login())
   app.get('/rest/user/change-password', changePassword())
   app.post('/rest/user/reset-password', resetPassword())
   app.get('/rest/user/security-question', securityQuestion())
